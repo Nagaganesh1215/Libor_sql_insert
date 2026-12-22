@@ -1,0 +1,46 @@
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class SimpleInsert {
+
+    public static List<String> makeInserts(String jsonArray) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode list = mapper.readTree(jsonArray);
+        List<String> inserts = new ArrayList<>();
+
+        // JSON field -> tenor label
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("month1", "1M");
+        fields.put("month3", "3M");
+        fields.put("month6", "6M");
+        fields.put("month9", "9M");
+        fields.put("month12", "12M");
+        fields.put("overNight", "ON");
+
+        for (JsonNode row : list) {
+            String date = row.path("valueDate").asText();
+            String curr = row.path("currCode").asText();
+            String time = row.path("valueTime").asText();
+            String createdBy = row.path("createdBy").asText();
+            String authBy = row.path("authorisedBy").asText();
+
+            for (Map.Entry<String, String> entry : fields.entrySet()) {
+                JsonNode val = row.get(entry.getKey());
+
+                if (val != null && !val.isNull() && !val.asText().isBlank()) {
+                    String sql = "INSERT INTO my_table (value_date, curr_code, value_time, tenor, rate, created_by, authorised_by) "
+                        + "VALUES ('" + date + "', '" + curr + "', '" + time + "', '"
+                        + entry.getValue() + "', " + val.asText() + ", '"
+                        + createdBy + "', '" + authBy + "');";
+                    inserts.add(sql);
+                }
+            }
+        }
+        return inserts;
+    }
+}
