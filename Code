@@ -44,3 +44,54 @@ public class SimpleInsert {
         return inserts;
     }
 }
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class JsonObjectInsert {
+
+    public static List<String> makeInserts(String jsonArrayStr) {
+        JSONArray list = new JSONArray(jsonArrayStr);
+        List<String> inserts = new ArrayList<>();
+
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("month1", "1M");
+        fields.put("month3", "3M");
+        fields.put("month6", "6M");
+        fields.put("month9", "9M");
+        fields.put("month12", "12M");
+        fields.put("overNight", "ON");
+
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject row = list.getJSONObject(i);
+
+            String date = row.optString("valueDate", "");
+            String curr = row.optString("currCode", "");
+            String time = row.optString("valueTime", "");
+            String createdBy = row.optString("createdBy", "");
+            String authBy = row.optString("authorisedBy", "");
+
+            for (Map.Entry<String, String> entry : fields.entrySet()) {
+                String key = entry.getKey();
+
+                if (!row.isNull(key)) {
+                    Object val = row.get(key);
+                    String valStr = String.valueOf(val).trim();
+
+                    if (!valStr.isEmpty()) {
+                        String sql = "INSERT INTO my_table (value_date, curr_code, value_time, tenor, rate, created_by, authorised_by) "
+                            + "VALUES ('" + date + "', '" + curr + "', '" + time + "', '"
+                            + entry.getValue() + "', " + valStr + ", '"
+                            + createdBy + "', '" + authBy + "');";
+                        inserts.add(sql);
+                    }
+                }
+            }
+        }
+        return inserts;
+    }
+}
