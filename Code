@@ -95,3 +95,65 @@ public class JsonObjectInsert {
         return inserts;
     }
 }
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class MappedTenorInsert {
+
+    public static List<String> makeInserts(String jsonArrayStr) {
+        JSONArray list = new JSONArray(jsonArrayStr);
+        List<String> inserts = new ArrayList<>();
+
+        // 1. currCode mapping (left -> right)
+        Map<String, String> currMap = Map.of(
+            "EURIBOR", "EUI",
+            "SOFR", "SOF",
+            "SONIA", "SON",
+            "ESTR", "EST",
+            "TONAR", "TON"
+        );
+
+        // 2. JSON field -> c_desc_id value
+        Map<String, String> descMap = new LinkedHashMap<>();
+        descMap.put("month1", "LIBOR RATE MONTH1");
+        descMap.put("month3", "LIBOR RATE MONTH3");
+        descMap.put("month6", "LIBOR RATE MONTH6");
+        descMap.put("month9", "LIBOR RATE MONTH9");
+        descMap.put("month12", "LIBOR RATE MONTH12");
+        descMap.put("overNight", "LIBOR RATE OVERNIGHT");
+
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject row = list.getJSONObject(i);
+
+            String date = row.optString("valueDate", "");
+            String rawCurr = row.optString("currCode", "");
+            String mappedCurr = currMap.getOrDefault(rawCurr, rawCurr); // fallback if unmapped
+            String time = row.optString("valueTime", "");
+            String createdBy = row.optString("createdBy", "");
+            String authBy = row.optString("authorisedBy", "");
+
+            for (Map.Entry<String, String> entry : descMap.entrySet()) {
+                String key = entry.getKey();
+                String cDescId = entry.getValue();
+
+                if (!row.isNull(key)) {
+                    String valStr = String.valueOf(row.get(key)).trim();
+
+                    if (!valStr.isEmpty()) {
+                        String sql = "INSERT INTO my_table (value_date, curr_code, value_time, c_desc_id, rate, created_by, authorised_by) "
+                            + "VALUES ('" + date + "', '" + mappedCurr + "', '" + time + "', '"
+                            + cDescId + "', " + valStr + ", '"
+                            + createdBy + "', '" + authBy + "');";
+                        inserts.add(sql);
+                    }
+                }
+            }
+        }
+        return inserts;
+    }
+}
